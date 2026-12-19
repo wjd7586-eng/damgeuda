@@ -1,3 +1,8 @@
 # Local game reference and Figma source
 /catch
 /ex.fig
+
+# Vercel and Google Sheets credentials
+/.env
+/.env.*
+/.vercel/

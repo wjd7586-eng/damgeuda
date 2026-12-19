@@ -29,6 +29,11 @@ const shareStatus = byId("share-status");
 const manualShare = byId("manual-share");
 const shareText = byId("share-text");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const localDev = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+const canTrack = (location.protocol === "https:" || localDev) && typeof crypto.randomUUID === "function";
+const visitId = canTrack ? crypto.randomUUID() : null;
+const visitorId = canTrack ? getVisitorId() : null;
 
 let screen = "intro";
 let selectedItem;
@@ -36,6 +41,41 @@ let round;
 let timer;
 let animation;
 let offerTimer;
+
+function getVisitorId() {
+  const key = "damgeuda.visitor";
+  const newId = crypto.randomUUID();
+  try {
+    const storedId = localStorage.getItem(key);
+    if (uuid.test(storedId ?? "")) return storedId;
+    localStorage.setItem(key, newId);
+  } catch {
+    // Storage can be disabled. The ID still works for this page visit.
+  }
+  return newId;
+}
+
+function track(type, details = {}) {
+  if (!canTrack) return;
+  const body = JSON.stringify({
+    id: crypto.randomUUID(),
+    type,
+    visitorId,
+    visitId,
+    ...details,
+  });
+  const send = () => fetch("/api/events", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body,
+    keepalive: true,
+  });
+  // Reuse the event ID so a retry cannot add a second row.
+  void send()
+    .then((response) => response.status === 502, () => true)
+    .then((retry) => retry ? send() : undefined)
+    .catch(() => {});
+}
 
 const lanes = FALL_TIMES.map((_, index) => {
   const lane = document.createElement("button");
@@ -193,6 +233,11 @@ function resolve(reaction) {
   }
 
   round.running = false;
+  track("round_completed", {
+    roundId: round.id,
+    item: selectedItem,
+    points: round.records.map(({ grade }) => grade.points),
+  });
   showBanner("게임 끝!");
   timer = window.setTimeout(showOffer, 1000);
 }
@@ -238,7 +283,18 @@ byId("start-form").addEventListener("submit", (event) => {
   if (screen !== "intro") return;
   selectedItem = new FormData(event.currentTarget).get("item");
   const item = items[selectedItem];
-  round = { order: shuffledLanes(), records: [], score: 0, best: Infinity, combo: 0, live: null, running: false, stunnedUntil: 0, stunTimer: null };
+  round = {
+    id: canTrack ? crypto.randomUUID() : null,
+    order: shuffledLanes(),
+    records: [],
+    score: 0,
+    best: Infinity,
+    combo: 0,
+    live: null,
+    running: false,
+    stunnedUntil: 0,
+    stunTimer: null,
+  };
   byId("target-art").src = item.art;
   byId("target-name").textContent = item.name;
   byId("score").textContent = "0";
@@ -264,13 +320,18 @@ document.addEventListener("keydown", (event) => {
 });
 
 byId("coupon-pending").addEventListener("click", () => {
+  track("ad_clicked", { roundId: round.id, destinationConfigured: false });
   byId("coupon-status").textContent = "쿠폰 페이지를 준비 중이에요.";
+});
+byId("coupon-link").addEventListener("click", () => {
+  track("ad_clicked", { roundId: round.id, destinationConfigured: true });
 });
 viewResult.addEventListener("click", showResult);
 byId("replay").addEventListener("click", () => showScreen("intro"));
 
 const request = new URLSearchParams(location.search);
 const sharedResult = /^([a-z]+):(0|[1-9]\d{0,2})$/.exec(request.get("r") ?? "");
+let referralRoundId = null;
 if (request.get("via") === "share" && sharedResult && Object.hasOwn(items, sharedResult[1])) {
   const [, item, score] = sharedResult;
   let possibleScores = [0];
@@ -280,8 +341,11 @@ if (request.get("via") === "share" && sharedResult && Object.hasOwn(items, share
   if (possibleScores.includes(Number(score))) {
     byId("challenge").textContent = `친구의 기록 · ${items[item].name} ${score}점`;
     byId("challenge").hidden = false;
+    const reference = request.get("ref");
+    if (uuid.test(reference ?? "")) referralRoundId = reference;
   }
 }
+track("visit", { referralRoundId });
 
 byId("share").addEventListener("click", async () => {
   const result = round;
@@ -291,6 +355,10 @@ byId("share").addEventListener("click", async () => {
     const url = new URL(location.href);
     url.search = new URLSearchParams({ via: "share", r: `${selectedItem}:${result.score}` }).toString();
     url.hash = "";
+    if (result.id) {
+      url.searchParams.set("ref", result.id);
+      track("share_link_created", { roundId: result.id });
+    }
     payload.url = url.href;
   }
 
