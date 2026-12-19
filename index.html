@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f9f7ee">
+  <title>퇴근 후 내 힐링템 잡기! | damgeuda</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <header class="site-header">
+      <span class="brand"><img src="assets/brand-mark.png" width="24" height="24" alt="">damgeuda</span>
+      <span class="tag">회복 미니게임</span>
+    </header>
+
+    <main>
+      <ol class="steps" aria-label="게임 진행 단계">
+        <li aria-current="step">01 아이템 선택</li>
+        <li>02 플레이</li>
+        <li>03 결과</li>
+      </ol>
+
+      <section id="intro" aria-labelledby="intro-title">
+        <h1 id="intro-title" tabindex="-1">퇴근 후 내<br><span class="underline">힐링템</span> 잡기!</h1>
+        <p class="intro-copy">지친 하루 끝! 지금 가장 필요한<br>회복 아이템을 골라 잡아 보세요.</p>
+        <img class="hero" src="assets/recovery-items.png" width="765" height="308" alt="">
+        <p id="challenge" class="challenge" hidden></p>
+        <form id="start-form">
+          <fieldset>
+            <legend>오늘의 힐링템 고르기</legend>
+            <div class="item-list">
+              <label class="item-option">
+                <input type="radio" name="item" value="sauna" checked>
+                <img src="assets/sauna.png" width="40" height="40" alt="">
+                <span class="item-copy"><strong>사우나백·때타월 세트</strong><small>개운하게, 사우나 루틴</small></span>
+                <span class="radio-mark" aria-hidden="true"></span>
+              </label>
+              <label class="item-option">
+                <input type="radio" name="item" value="bath">
+                <img src="assets/bath.png" width="40" height="40" alt="">
+                <span class="item-copy"><strong>아로마 입욕제·배쓰밤</strong><small>향기롭게, 홈스파 루틴</small></span>
+                <span class="radio-mark" aria-hidden="true"></span>
+              </label>
+              <label class="item-option">
+                <input type="radio" name="item" value="snack">
+                <img src="assets/snack.png" width="40" height="40" alt="">
+                <span class="item-copy"><strong>고단백·효소 회복 간식</strong><small>든든하게, 운동 후 루틴</small></span>
+                <span class="radio-mark" aria-hidden="true"></span>
+              </label>
+            </div>
+          </fieldset>
+          <button class="button primary arrow" type="submit">게임 시작</button>
+          <p class="rules">막대 5개 <span aria-hidden="true">·</span> 높은 칸에서 잡을수록 높은 점수</p>
+        </form>
+      </section>
+
+      <section id="play" aria-labelledby="play-title" hidden>
+        <h2 id="play-title" tabindex="-1">떨어지는 막대 잡기!</h2>
+        <p class="support-copy">막대가 떨어지는 줄을 바로 누르세요.</p>
+        <div class="target"><img id="target-art" width="44" height="44" alt=""><div><span>오늘의 힐링템</span><strong id="target-name"></strong></div></div>
+        <dl class="stats">
+          <div><dt>진행</dt><dd><span id="round-count">1</span> / 5</dd></div>
+          <div><dt>현재 점수</dt><dd><span id="score">0</span>점</dd></div>
+          <div><dt>최고 반응</dt><dd id="best-time">–</dd></div>
+        </dl>
+        <div id="board" class="board" role="group" aria-label="막대 잡기 게임판">
+          <div id="zones" class="zones" aria-hidden="true"></div>
+          <div id="lanes" class="lanes"></div>
+          <p id="banner" class="banner" aria-hidden="true" hidden></p>
+        </div>
+        <p id="hit-message" class="game-feedback" role="status"></p>
+        <p class="keyboard-hint">키보드로는 숫자 1~5를 눌러요.</p>
+      </section>
+
+      <section id="offer" aria-labelledby="offer-title" hidden>
+        <h2 id="offer-title" tabindex="-1">첫 구매 2,000원 할인</h2>
+        <img class="hero" src="assets/recovery-items.png" width="765" height="308" alt="">
+        <div class="coupon">
+          <p>이번 주 2030 1위 회복템, 한정 기획 세트로 준비했어요!</p>
+          <p>게임 참여자 전원 첫 구매 2,000원 할인 쿠폰 증정</p>
+          <a id="coupon-link" class="button primary arrow" hidden>할인 쿠폰 받기</a>
+          <button id="coupon-pending" class="button primary arrow" type="button">할인 쿠폰 받기</button>
+          <p id="coupon-status" class="action-status" role="status"></p>
+        </div>
+        <button id="view-result" class="button secondary next-result" type="button" disabled>결과 보기</button>
+      </section>
+
+      <section id="result" aria-labelledby="result-title" hidden>
+        <h2 id="result-title" tabindex="-1">오늘의 회복 결과</h2>
+        <div class="result-card">
+          <img id="result-art" width="88" height="88" alt="">
+          <p id="result-item"></p>
+          <p class="result-score"><strong id="result-score">0</strong>점</p>
+          <p id="result-copy"></p>
+        </div>
+        <h3 class="records-title">막대별 기록 <span id="caught-count"></span></h3>
+        <ol id="records" class="records"></ol>
+        <div class="secondary-actions">
+          <button id="share" class="button secondary" type="button">결과 공유하기</button>
+          <button id="replay" class="button secondary" type="button">다시 하기</button>
+        </div>
+        <p id="share-status" class="action-status" role="status"></p>
+        <label id="manual-share" class="manual-share" hidden>
+          공유 문구
+          <textarea id="share-text" rows="3" readonly></textarea>
+        </label>
+      </section>
+    </main>
+
+    <footer>하루 끝, 회복을 담다.</footer>
+  </div>
+</body>
+</html>
